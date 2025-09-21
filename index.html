@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PathFinder AI - Your Personalized Career Advisor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .fade-in {
+            animation: fadeIn 1s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .form-control:focus {
+            box-shadow: 0 0 0 2px #3b82f6;
+            border-color: #3b82f6;
+        }
+        .tag {
+            transition: all 0.2s ease;
+        }
+        .tag:hover {
+            transform: scale(1.05);
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 4px solid #3b82f6;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-4xl">
+
+        <!-- Header -->
+        <header class="text-center mb-8 md:mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-blue-600">PathFinder AI</h1>
+            <p class="text-gray-600 mt-2 text-lg">Your Personalized Career & Skills Advisor for the Indian Job Market</p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="bg-white p-6 md:p-8 rounded-2xl shadow-lg">
+            
+            <!-- Input Form Section -->
+            <div id="input-section">
+                <h2 class="text-2xl font-semibold mb-4 text-gray-700">Tell Us About Yourself</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Academic Background -->
+                    <div>
+                        <label for="academics" class="block text-sm font-medium text-gray-600 mb-2">What is your field of study?</label>
+                        <input type="text" id="academics" class="form-control w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g., Computer Science, Commerce, Arts">
+                    </div>
+
+                    <!-- Skills -->
+                    <div>
+                        <label for="skills" class="block text-sm font-medium text-gray-600 mb-2">What are your top skills?</label>
+                        <input type="text" id="skills" class="form-control w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g., Python, Public Speaking, Data Analysis">
+                    </div>
+
+                    <!-- Interests -->
+                    <div class="md:col-span-2">
+                        <label for="interests" class="block text-sm font-medium text-gray-600 mb-2">What are your interests or hobbies?</label>
+                        <textarea id="interests" rows="3" class="form-control w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g., Playing video games, writing stories, watching financial news, building robots"></textarea>
+                    </div>
+                </div>
+
+                <div class="text-center mt-8">
+                    <button id="generate-btn" class="bg-blue-600 text-white font-semibold py-3 px-8 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-300 transform hover:scale-105">
+                        Discover My Career Path
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="results-section" class="hidden mt-8">
+                <div id="loader" class="flex justify-center items-center py-10 hidden">
+                    <div class="loader"></div>
+                    <p class="ml-4 text-gray-600">Analyzing your profile and finding the best paths for you...</p>
+                </div>
+
+                <div id="results-content" class="fade-in">
+                    <!-- This will be populated by JavaScript -->
+                </div>
+                 <div class="text-center mt-8">
+                    <button id="reset-btn" class="bg-gray-500 text-white font-semibold py-2 px-6 rounded-lg shadow-md hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400 transition duration-300">
+                        Start Over
+                    </button>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="text-center mt-8 text-gray-500 text-sm">
+            <p>Built for the Google Cloud Gen AI Exchange Hackathon 2025</p>
+        </footer>
+
+    </div>
+
+    <script>
+        const generateBtn = document.getElementById('generate-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const inputSection = document.getElementById('input-section');
+        const resultsSection = document.getElementById('results-section');
+        const loader = document.getElementById('loader');
+        const resultsContent = document.getElementById('results-content');
+        
+        const academicsInput = document.getElementById('academics');
+        const skillsInput = document.getElementById('skills');
+        const interestsInput = document.getElementById('interests');
+
+        // IMPORTANT: Replace with your actual Gemini API Key
+        const API_KEY = "AIzaSyBSTGrROW7lQhwla14I8BeVPFlJErrg3pE";
+
+        generateBtn.addEventListener('click', async () => {
+            const academics = academicsInput.value.trim();
+            const skills = skillsInput.value.trim();
+            const interests = interestsInput.value.trim();
+
+            if (!academics || !skills || !interests) {
+                // Using a custom modal instead of alert
+                showModal("Please fill in all the fields to get your personalized advice.");
+                return;
+            }
+
+            inputSection.classList.add('hidden');
+            resultsSection.classList.remove('hidden');
+            loader.classList.remove('hidden');
+            resultsContent.innerHTML = '';
+
+            try {
+                const advice = await getCareerAdvice(academics, skills, interests);
+                displayResults(advice);
+            } catch (error) {
+                console.error("Error fetching career advice:", error);
+                resultsContent.innerHTML = `
+                    <div class="text-center p-8 bg-red-50 rounded-lg">
+                        <h3 class="text-xl font-semibold text-red-700">Oops! Something went wrong.</h3>
+                        <p class="text-red-600 mt-2">Could not fetch career advice at the moment. Please check your API key and try again later.</p>
+                        <p class="text-sm text-gray-500 mt-4">Error: ${error.message}</p>
+                    </div>
+                `;
+            } finally {
+                loader.classList.add('hidden');
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            resultsSection.classList.add('hidden');
+            inputSection.classList.remove('hidden');
+            resultsContent.innerHTML = '';
+            academicsInput.value = '';
+            skillsInput.value = '';
+            interestsInput.value = '';
+        });
+        
+        async function getCareerAdvice(academics, skills, interests) {
+            const prompt = `
+                Act as an expert career counselor for a student in India. Based on the following profile, provide 3 distinct and well-suited career path recommendations.
+
+                **Student Profile:**
+                - **Field of Study:** ${academics}
+                - **Skills:** ${skills}
+                - **Interests:** ${interests}
+
+                For each recommendation, provide the following in a structured format:
+                1.  **Career Path:** The name of the career (e.g., "AI/ML Engineer").
+                2.  **Why it's a good fit:** A short paragraph explaining why this career aligns with the student's profile, referencing their skills and interests directly.
+                3.  **Skill Development Roadmap:** A bulleted list of 5-7 crucial skills (both technical and soft) they need to develop. For each skill, specify *why* it's important for that career.
+                4.  **Job Market Insights:** A brief, optimistic overview of the job market for this role in India.
+
+                Format your entire response as a single JSON object. The root object should have a key "career_recommendations" which is an array of 3 objects. Each object in the array should have the keys: "career_path", "why_fit", "skill_roadmap", and "market_insights". The "skill_roadmap" should be an array of strings.
+            `;
+            
+            // This is a mock response for demonstration purposes.
+            // In a real application, you would make an API call here.
+            if (API_KEY === "") {
+                console.warn("API Key is not set. Using mock data.");
+                return getMockData();
+            }
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${API_KEY}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+            };
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error(`API call failed with status: ${response.status}`);
+            }
+
+            const result = await response.json();
+            const textResponse = result.candidates[0].content.parts[0].text;
+            
+            // The model might return the JSON wrapped in markdown ` ```json ... ``` `
+            const cleanedJsonString = textResponse.replace(/```json/g, '').replace(/```/g, '').trim();
+            
+            return JSON.parse(cleanedJsonString);
+        }
+
+        function displayResults(data) {
+            if (!data || !data.career_recommendations) {
+                resultsContent.innerHTML = `<p class="text-center text-red-500">Could not parse the advice from the AI model.</p>`;
+                return;
+            }
+
+            let html = '<h2 class="text-2xl md:text-3xl font-bold mb-6 text-center text-gray-800">Your Personalized Career Recommendations</h2>';
+            
+            data.career_recommendations.forEach((rec, index) => {
+                html += `
+                    <div class="mb-8 p-6 bg-gray-50 rounded-xl border border-gray-200 fade-in" style="animation-delay: ${index * 200}ms;">
+                        <h3 class="text-xl font-bold text-blue-600">${rec.career_path}</h3>
+                        
+                        <div class="mt-4">
+                            <h4 class="font-semibold text-gray-700">Why it's a great fit for you:</h4>
+                            <p class="text-gray-600 mt-1">${rec.why_fit}</p>
+                        </div>
+                        
+                        <div class="mt-4">
+                            <h4 class="font-semibold text-gray-700">Your Skill Development Roadmap:</h4>
+                            <ul class="list-disc list-inside mt-2 space-y-1 text-gray-600">
+                                ${rec.skill_roadmap.map(skill => `<li>${skill}</li>`).join('')}
+                            </ul>
+                        </div>
+                        
+                        <div class="mt-4">
+                             <h4 class="font-semibold text-gray-700">Job Market Insights in India:</h4>
+                             <p class="text-gray-600 mt-1">${rec.market_insights}</p>
+                        </div>
+                    </div>
+                `;
+            });
+            resultsContent.innerHTML = html;
+        }
+
+        function getMockData() {
+            return {
+                "career_recommendations": [
+                    {
+                        "career_path": "Data Scientist",
+                        "why_fit": "Your background in Computer Science and skills in Python and Data Analysis make you a perfect candidate for Data Science. Your interest in financial news shows an analytical mindset, which is crucial for uncovering insights from data.",
+                        "skill_roadmap": [
+                            "**Advanced Python:** Master libraries like Pandas, NumPy, and Scikit-learn for data manipulation and machine learning.",
+                            "**Machine Learning Algorithms:** Deeply understand concepts like regression, classification, and clustering.",
+                            "**SQL and Databases:** Learn to efficiently query and manage large datasets.",
+                            "**Data Visualization:** Use tools like Matplotlib or Tableau to communicate findings effectively.",
+                            "**Communication Skills:** Clearly explain complex technical results to non-technical stakeholders."
+                        ],
+                        "market_insights": "The demand for Data Scientists in India is booming across various sectors like finance, e-commerce, and healthcare. It's a high-growth field with excellent salary prospects."
+                    },
+                    {
+                        "career_path": "Cloud Solutions Architect",
+                        "why_fit": "With your Computer Science foundation and interest in building things, a career in cloud computing is a natural progression. This field is all about designing and building robust, scalable systems, which aligns with a creator's mindset.",
+                        "skill_roadmap": [
+                            "**Cloud Platform Expertise (AWS/GCP/Azure):** Get certified in at least one major cloud provider.",
+                            "**Networking Fundamentals:** Understand VPCs, subnets, and security groups.",
+                            "**Infrastructure as Code (IaC):** Learn tools like Terraform or CloudFormation to automate infrastructure deployment.",
+                            "**Containerization (Docker & Kubernetes):** Master container technology for deploying applications.",
+                            "**Problem-Solving:** Architect solutions that are secure, scalable, and cost-effective."
+                        ],
+                        "market_insights": "As more Indian companies move to the cloud, the demand for skilled Cloud Architects is at an all-time high. This role is critical for digital transformation and offers competitive compensation."
+                    },
+                    {
+                        "career_path": "Technical Writer",
+                        "why_fit": "Your skill in Public Speaking and interest in writing stories, combined with your technical background, makes you an ideal candidate for Technical Writing. You can bridge the gap between complex technology and the end-user.",
+                        "skill_roadmap": [
+                            "**Mastery of English Grammar:** Ensure clarity, conciseness, and accuracy in all documentation.",
+                            "**API Documentation:** Learn to document APIs using standards like OpenAPI/Swagger.",
+                            "**Documentation Tools:** Become proficient in tools like MadCap Flare, Confluence, or simple Markdown.",
+                            "**Audience Analysis:** Learn to tailor your writing style to different audiences (developers vs. end-users).",
+                            "**Technical Acumen:** Maintain a strong understanding of the technology you are documenting."
+                        ],
+                        "market_insights": "High-quality documentation is essential for software products. Companies in India's thriving SaaS and IT sectors are constantly hiring technical writers who can make their products easier to use."
+                    }
+                ]
+            };
+        }
+
+    </script>
+</body>
+</html>
+
